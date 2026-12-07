@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Mountains of Christmas', cursive;
+    --font-lyrics: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    overflow: hidden;
+  }
+}
+
+.font-festive {
+  font-family: var(--font-display);
+}
+
+.font-lyrics {
+  font-family: var(--font-lyrics);
+}
+
+/* Custom subtle scrollbars for lyrics panel & song drawer */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom range slider */
+input[type='range'].noel-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].noel-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  width: 14px;
+  border-radius: 9999px;
+  background: #fde68a;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+  margin-top: -5px;
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].noel-range:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+input[type='range'].noel-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+}

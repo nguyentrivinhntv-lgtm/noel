@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Christmas Tree Silhouette -->
+  <path
+    d="M 200 54
+       L 234 114
+       L 214 114
+       L 262 178
+       L 232 178
+       L 292 252
+       L 250 252
+       L 322 328
+       L 218 328
+       L 218 368
+       L 182 368
+       L 182 328
+       L 78 328
+       L 150 252
+       L 108 252
+       L 168 178
+       L 138 178
+       L 186 114
+       L 166 114 Z"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="2"
+  />
+</svg>
