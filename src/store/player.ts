@@ -40,6 +40,7 @@ interface PlayerState {
   nextSong: () => void;
   prevSong: () => void;
   addCustomSong: (song: Song) => void;
+  attachLyricsToCurrent: (lrcText: string) => void;
   setShapeMode: (mode: ShapeMode) => void;
   setActiveShape: (shape: ActiveShape) => void;
   triggerCatReplay: () => void;
@@ -111,6 +112,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         hasStarted: true,
       };
     }),
+
+  attachLyricsToCurrent: (lrcText) =>
+    set((s) => ({
+      songs: s.songs.map((song, idx) =>
+        idx === s.currentIndex ? { ...song, lrcText } : song
+      ),
+    })),
 
   setShapeMode: (shapeMode) =>
     set((s) => ({

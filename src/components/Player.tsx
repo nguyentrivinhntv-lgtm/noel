@@ -39,9 +39,9 @@ export function Player({ onSeek }: PlayerProps) {
   const setVolume = usePlayerStore((s) => s.setVolume);
   const setPlaylistOpen = usePlayerStore((s) => s.setPlaylistOpen);
   const addCustomSong = usePlayerStore((s) => s.addCustomSong);
+  const attachLyricsToCurrent = usePlayerStore((s) => s.attachLyricsToCurrent);
 
   const [prevVolume, setPrevVolume] = useState(0.8);
-  const [pendingAudio, setPendingAudio] = useState<File | null>(null);
 
   const currentSong = songs[currentIndex];
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -59,11 +59,19 @@ export function Player({ onSeek }: PlayerProps) {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
-    const audioFile =
-      files.find((f) => /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name)) ?? pendingAudio;
+    const audioFile = files.find((f) => /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name));
     const lrcFile = files.find((f) => /\.lrc$/i.test(f.name));
 
+    if (!audioFile && lrcFile) {
+      const lrcText = await lrcFile.text();
+      attachLyricsToCurrent(lrcText);
+      setPlaylistOpen(false);
+      e.target.value = '';
+      return;
+    }
+
     if (!audioFile) {
+      e.target.value = '';
       return;
     }
 
@@ -77,9 +85,9 @@ export function Player({ onSeek }: PlayerProps) {
       artist: 'Tệp cá nhân',
       audioUrl,
       lrcText,
-      initialShape: 'tree',
+      initialShape: 'cat',
     });
-    setPendingAudio(null);
+    setPlaylistOpen(false);
     e.target.value = '';
   };
 

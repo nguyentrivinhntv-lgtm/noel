@@ -5,7 +5,7 @@ export interface Song {
   audioUrl: string;
   lrcUrl?: string;
   lrcText?: string;
-  initialShape?: 'reindeer' | 'tree';
+  initialShape?: 'cat' | 'reindeer' | 'tree';
 }
 
 export const DEFAULT_SONGS: Song[] = [
