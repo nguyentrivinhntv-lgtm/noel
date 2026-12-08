@@ -415,9 +415,9 @@ export function LyricsPanel({ onSeek }: LyricsPanelProps) {
               </div>
             ) : lines.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-slate-400">
-                <p className="font-lyrics text-lg text-slate-300">Chưa có lời bài hát (.lrc)</p>
+                <p className="font-lyrics text-lg text-slate-300">Chưa có lời bài hát (.lrc / .srt)</p>
                 <p className="max-w-xs text-xs text-slate-400/80">
-                  Tìm nhanh lời .lrc từ LRCLIB hoặc dán lời bài hát rồi tự canh nhịp trực tiếp trên web.
+                  Nạp file .lrc hoặc .srt (từ Whisper), tìm trên LRCLIB, hoặc dán lời rồi canh nhịp trực tiếp.
                 </p>
                 <button
                   type="button"

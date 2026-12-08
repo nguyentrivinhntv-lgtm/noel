@@ -28,6 +28,7 @@ interface PlayerState {
   activeShape: ActiveShape;
   catReplayNonce: number;
   catGreetingVisible: boolean;
+  catPetNonce: number;
   isPlaylistOpen: boolean;
 
   setHasStarted: (started: boolean) => void;
@@ -45,6 +46,7 @@ interface PlayerState {
   setActiveShape: (shape: ActiveShape) => void;
   triggerCatReplay: () => void;
   setCatGreetingVisible: (visible: boolean) => void;
+  petCat: () => void;
   setPlaylistOpen: (open: boolean) => void;
 }
 
@@ -60,6 +62,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   activeShape: 'cat',
   catReplayNonce: 0,
   catGreetingVisible: false,
+  catPetNonce: 0,
   isPlaylistOpen: false,
 
   setHasStarted: (hasStarted) => set({ hasStarted }),
@@ -137,5 +140,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       catGreetingVisible: false,
     })),
   setCatGreetingVisible: (catGreetingVisible) => set({ catGreetingVisible }),
+  petCat: () =>
+    set((state) => ({
+      activeShape: 'cat',
+      shapeMode: 'cat',
+      catPetNonce: state.catPetNonce + 1,
+      catGreetingVisible: false,
+    })),
   setPlaylistOpen: (isPlaylistOpen) => set({ isPlaylistOpen }),
 }));

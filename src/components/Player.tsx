@@ -60,7 +60,7 @@ export function Player({ onSeek }: PlayerProps) {
     if (files.length === 0) return;
 
     const audioFile = files.find((f) => /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name));
-    const lrcFile = files.find((f) => /\.lrc$/i.test(f.name));
+    const lrcFile = files.find((f) => /\.(lrc|srt)$/i.test(f.name));
 
     if (!audioFile && lrcFile) {
       const lrcText = await lrcFile.text();
@@ -145,11 +145,11 @@ export function Player({ onSeek }: PlayerProps) {
             <div className="border-t border-white/10 p-4">
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-300/35 bg-amber-400/10 px-4 py-2.5 text-xs font-medium text-amber-200 transition hover:bg-amber-400/20">
                 <Upload className="h-4 w-4" />
-                <span>Tải nhạc (.mp3/.wav) & lời (.lrc) từ máy</span>
+                <span>Tải nhạc (.mp3/.wav) &amp; lời (.lrc/.srt) từ máy</span>
                 <input
                   type="file"
                   multiple
-                  accept="audio/*,.lrc"
+                  accept="audio/*,.lrc,.srt"
                   onChange={handleUploadFiles}
                   className="hidden"
                 />

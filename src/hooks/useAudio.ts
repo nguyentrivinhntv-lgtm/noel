@@ -14,6 +14,7 @@ export function useAudio() {
   const hasStarted = usePlayerStore((s) => s.hasStarted);
   const activeShape = usePlayerStore((s) => s.activeShape);
   const catReplayNonce = usePlayerStore((s) => s.catReplayNonce);
+  const catPetNonce = usePlayerStore((s) => s.catPetNonce);
   const volume = usePlayerStore((s) => s.volume);
   const setIsPlaying = usePlayerStore((s) => s.setIsPlaying);
   const setCurrentTime = usePlayerStore((s) => s.setCurrentTime);
@@ -181,6 +182,24 @@ export function useAudio() {
       window.clearInterval(intervalTimer);
     };
   }, [hasStarted, activeShape, catReplayNonce]);
+
+  useEffect(() => {
+    if (catPetNonce === 0 || !hasStarted || activeShape !== 'cat') return;
+
+    const ctx = ctxRef.current;
+    if (!ctx) return;
+
+    const doPlay = () => {
+      playKittenMeow(ctx, usePlayerStore.getState().volume);
+      audioMetrics.meowUntil = performance.now() + 650;
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(doPlay).catch(() => {});
+    } else {
+      doPlay();
+    }
+  }, [catPetNonce, hasStarted, activeShape]);
 
   const seek = (time: number) => {
     const audio = audioRef.current;

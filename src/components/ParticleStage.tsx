@@ -135,6 +135,7 @@ export function ParticleStage() {
   const setActiveShape = usePlayerStore((s) => s.setActiveShape);
   const triggerCatReplay = usePlayerStore((s) => s.triggerCatReplay);
   const setCatGreetingVisible = usePlayerStore((s) => s.setCatGreetingVisible);
+  const petCat = usePlayerStore((s) => s.petCat);
 
   const activeShapeRef = useRef<ActiveShape>(activeShape);
   const catRendererRef = useRef<CatNoel2DRenderer | null>(null);
@@ -391,7 +392,49 @@ export function ParticleStage() {
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-[#030712]">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full cursor-grab active:cursor-grabbing"
+        onPointerDown={(event) => {
+          if (usePlayerStore.getState().activeShape !== 'cat') return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const renderer = catRendererRef.current;
+          if (!renderer) return;
+          const x = event.clientX - rect.left;
+          const y = event.clientY - rect.top;
+
+          if (renderer.beginBaubleDrag(x, y)) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.preventDefault();
+            return;
+          }
+
+          if (renderer.isPointOverCat(x, y)) {
+            renderer.petCat();
+            petCat();
+          }
+        }}
+        onPointerMove={(event) => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          catRendererRef.current?.updateBaubleDrag(
+            event.clientX - rect.left,
+            event.clientY - rect.top
+          );
+        }}
+        onPointerUp={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            catRendererRef.current?.endBaubleDrag();
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
+        onPointerCancel={(event) => {
+          catRendererRef.current?.endBaubleDrag();
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
+      />
 
       {/* Top Mode Controls */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-wrap items-center justify-between gap-2 px-4">

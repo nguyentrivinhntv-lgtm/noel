@@ -94,6 +94,9 @@ export class CatNoel2DRenderer {
   private batSparks: { x: number; y: number; vx: number; vy: number; life: number }[];
   private baubleAngle = 0;
   private baubleVel = 0;
+  private baubleDragX: number | null = null;
+  private baubleDragY: number | null = null;
+  private petPulse = 0;
   private wasBatContact = false;
   private hearts: {
     x: number;
@@ -216,6 +219,87 @@ export class CatNoel2DRenderer {
     });
   }
 
+  public beginBaubleDrag(screenX: number, screenY: number) {
+    if (this.isPointOverBauble(screenX, screenY)) {
+      this.baubleDragX = this.screenToVirtual(screenX, screenY).x;
+      this.baubleDragY = this.screenToVirtual(screenX, screenY).y;
+      this.baubleVel = 0;
+      return true;
+    }
+    return false;
+  }
+
+  public updateBaubleDrag(screenX: number, screenY: number) {
+    if (this.baubleDragX === null) return;
+    const point = this.screenToVirtual(screenX, screenY);
+    this.baubleDragX = Math.max(-4, Math.min(46, point.x));
+    this.baubleDragY = Math.max(-34, Math.min(31, point.y));
+  }
+
+  public endBaubleDrag() {
+    if (this.baubleDragX !== null && this.baubleDragY !== null) {
+      const anchorX = 18.6;
+      const baubleLen = 12.6;
+      const dx = this.baubleDragX - anchorX;
+      this.baubleAngle = Math.max(-0.22, Math.min(1.15, Math.asin(Math.max(-1, Math.min(1, dx / baubleLen)))));
+      this.baubleVel = 2.2;
+    }
+    this.baubleDragX = null;
+    this.baubleDragY = null;
+  }
+
+  public petCat() {
+    this.petPulse = 1.25;
+    this.baubleVel = Math.max(this.baubleVel, 2.8);
+    this.hearts.forEach((heart, i) => {
+      heart.life = (i % 4) * 0.08;
+      heart.speed = 0.48 + (i % 3) * 0.08;
+    });
+  }
+
+  private screenToVirtual(screenX: number, screenY: number) {
+    const COLS = this.cols;
+    const ROWS = this.rows;
+    const centerRow = Math.floor(ROWS * 0.48);
+    const virtualW = COLS * ASPECT_X;
+    const virtualH = ROWS;
+    const heroScale = Math.min(virtualW / 96, virtualH / 82);
+    return {
+      x: (screenX / this.cellW - COLS / 2) * ASPECT_X / heroScale,
+      y: (screenY / this.cellH - centerRow) / heroScale,
+    };
+  }
+
+  public isPointOverBauble(screenX: number, screenY: number) {
+    if (this.baubleDragX !== null && this.baubleDragY !== null) {
+      const point = this.screenToVirtual(screenX, screenY);
+      return Math.hypot(point.x - this.baubleDragX, point.y - this.baubleDragY) < 5;
+    }
+
+    const point = this.screenToVirtual(screenX, screenY);
+    const baubleX = 18.6 + Math.sin(this.baubleAngle) * 12.6;
+    const baubleY = 1.2 + Math.cos(this.baubleAngle) * 12.6;
+    return Math.hypot(point.x - baubleX, point.y - baubleY) < 5;
+  }
+
+  public isPointOverCat(screenX: number, screenY: number) {
+    const COLS = this.cols;
+    const ROWS = this.rows;
+    const centerRow = Math.floor(ROWS * 0.48);
+    const virtualW = COLS * ASPECT_X;
+    const virtualH = ROWS;
+    const heroScale = Math.min(virtualW / 96, virtualH / 82);
+
+    const toScreenX = (vx: number) => (COLS / 2 + (vx * heroScale) / ASPECT_X) * this.cellW;
+    const toScreenY = (vy: number) => (centerRow + vy * heroScale) * this.cellH;
+    const cx = toScreenX(0);
+    const cy = toScreenY(-10);
+    const rx = Math.max(58, 18 * heroScale * this.cellW);
+    const ry = Math.max(72, 42 * heroScale * this.cellH);
+
+    return Math.hypot((screenX - cx) / rx, (screenY - cy) / ry) <= 1;
+  }
+
   public draw(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -225,6 +309,7 @@ export class CatNoel2DRenderer {
     audio: AudioSample
   ): { greetingReady: boolean } {
     this.seqTime += dt;
+    this.petPulse = Math.max(0, this.petPulse - dt);
     this.ensureGridSize(width, height);
 
     const COLS = this.cols;
@@ -263,9 +348,11 @@ export class CatNoel2DRenderer {
     const baubleAnchorY = 1.2;
     const baubleLen = 12.6;
 
-    // Cat right-paw swatting cycle every 4.2s once revealed
+    // Cat tracks and reaches for a dragged bauble, otherwise uses its regular swat cycle.
     let swatExtend = 0;
-    if (this.seqTime > WAVE_START + 1.4) {
+    if (this.baubleDragX !== null && this.baubleDragY !== null) {
+      swatExtend = 0.82;
+    } else if (this.seqTime > WAVE_START + 1.4) {
       const batCycle = (elapsed + 1.2) % 4.2;
       if (batCycle < 0.85) {
         // Quick reach out -> tap -> retract
@@ -291,23 +378,32 @@ export class CatNoel2DRenderer {
     }
     this.wasBatContact = inContact;
 
-    // Damped pendulum integration for the interactive bauble
-    const baubleAcc = -15.5 * Math.sin(this.baubleAngle) - 1.35 * this.baubleVel;
-    this.baubleVel += baubleAcc * dt;
-    this.baubleAngle += this.baubleVel * dt;
+    let baubleX: number;
+    let baubleY: number;
+
+    if (this.baubleDragX !== null && this.baubleDragY !== null) {
+      baubleX = this.baubleDragX;
+      baubleY = this.baubleDragY;
+      this.baubleAngle = Math.max(-0.22, Math.min(1.15, Math.asin(Math.max(-1, Math.min(1, (baubleX - baubleAnchorX) / baubleLen)))));
+    } else {
+      // Damped pendulum integration for the interactive bauble
+      const baubleAcc = -15.5 * Math.sin(this.baubleAngle) - 1.35 * this.baubleVel;
+      this.baubleVel += baubleAcc * dt;
+      this.baubleAngle += this.baubleVel * dt;
     // Prevent clipping too far left into the cat's torso
     if (this.baubleAngle < -0.22) {
       this.baubleAngle = -0.22;
       this.baubleVel = Math.abs(this.baubleVel) * 0.55;
     }
 
-    const baubleX = baubleAnchorX + Math.sin(this.baubleAngle) * baubleLen;
-    const baubleY = baubleAnchorY + Math.cos(this.baubleAngle) * baubleLen;
+      baubleX = baubleAnchorX + Math.sin(this.baubleAngle) * baubleLen;
+      baubleY = baubleAnchorY + Math.cos(this.baubleAngle) * baubleLen;
+    }
 
     this.paintFullRoomBackground(sb, roomHalfW, roomHalfH, dt, elapsed, audio);
     this.paintNoelBackdrop(sb, dt, elapsed, audio);
     this.paintInteractiveBauble(sb, dt, baubleAnchorX, baubleAnchorY, baubleX, baubleY, audio);
-    this.paintCuteCat(sb, elapsed, audio, swatExtend);
+    this.paintCuteCat(sb, elapsed, audio, swatExtend, this.petPulse, baubleX, baubleY);
     sb.restore();
 
     // -----------------------------------------------------------------------
@@ -1096,7 +1192,10 @@ export class CatNoel2DRenderer {
     b: CanvasRenderingContext2D,
     elapsed: number,
     audio: AudioSample,
-    swatExtend = 0
+    swatExtend = 0,
+    petPulse = 0,
+    baubleX = 18.6,
+    baubleY = 13.8
   ) {
     // Livelier rhythmic dance/bounce + lean + squash-stretch synced to time & music
     const beatPulse = audio.bass * 0.055;
@@ -1108,7 +1207,10 @@ export class CatNoel2DRenderer {
     // 1. Energetic Wagging & Curling Tail behind right hip
     b.save();
     b.translate(12, 26 + bounceY * 0.3);
-    b.rotate(Math.sin(elapsed * 3.1) * 0.22 + Math.sin(elapsed * 1.1) * 0.08);
+    b.rotate(
+      Math.sin(elapsed * 3.1) * (0.22 + petPulse * 0.18) +
+        Math.sin(elapsed * 1.1) * 0.08
+    );
     b.lineCap = 'round';
     b.strokeStyle = '#9ca3af';
     b.lineWidth = 4.6;
@@ -1174,8 +1276,9 @@ export class CatNoel2DRenderer {
     // Resting or Batting Right Paw! (reaches out to bat the hanging bauble)
     if (swatExtend > 0.04) {
       b.save();
-      const reachX = 11.2 + swatExtend * 4.8;
-      const reachY = 23.0 - swatExtend * 9.0;
+      const draggingBauble = this.baubleDragX !== null && this.baubleDragY !== null;
+      const reachX = draggingBauble ? Math.max(11.2, Math.min(22, baubleX - 1.8)) : 11.2 + swatExtend * 4.8;
+      const reachY = draggingBauble ? Math.max(7, Math.min(25, baubleY + 2.2)) : 23.0 - swatExtend * 9.0;
       const pawAngle = 0.45 - swatExtend * 0.25;
       // Forearm reaching toward the bauble
       b.strokeStyle = '#cbd5e1';
@@ -1315,7 +1418,8 @@ export class CatNoel2DRenderer {
     const headTilt =
       Math.sin(elapsed * 1.6) * 0.11 +
       Math.sin(elapsed * 0.55) * 0.05 +
-      swatExtend * 0.09;
+      swatExtend * 0.09 +
+      (this.baubleDragX !== null ? Math.max(-0.12, Math.min(0.16, (baubleX - 0) / 180)) : 0);
     b.translate(lean * -12 + swatExtend * 1.4, -10.5 + bounceY);
     b.rotate(headTilt);
 
@@ -1413,7 +1517,7 @@ export class CatNoel2DRenderer {
     const blinkCycle = elapsed % 3.5;
     const isBlinking = blinkCycle > 3.33;
     const happyCycle = elapsed % 8.4;
-    const isHappy = happyCycle > 5.8 && happyCycle < 7.2;
+    const isHappy = petPulse > 0 || (happyCycle > 5.8 && happyCycle < 7.2);
     const winkCycle = elapsed % 10.5;
     const isWinkingRight = !isHappy && !isBlinking && winkCycle > 8.2 && winkCycle < 9.1;
     const lookX = swatExtend > 0.15 ? 1.35 : Math.sin(elapsed * 0.9) * 0.75;
